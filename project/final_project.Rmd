@@ -125,3 +125,134 @@ extremes <- bind_rows(
 # 1. Find how each team's offense ranked compared to the rest of their year in the specific stats I used above.
 # 2. Compare z-scores of Locksley's years to other coaches to see if there was any major disparity (maybe do some z-score averaging of all coaches? Not sure how this would work but could be cool)
 # 3. If I have time - figure out how to use regression analysis to be able to predict what metrics, if any, can indicate a better or worse Saban offense.
+
+
+```{r}
+offense_all <- offense_all |>
+  group_by(year) |>
+  mutate(
+    across(
+      c(
+        points_per_game,
+        passing_yards,
+        rushing_yards,
+        total_yards,
+        first_downs_total
+      ),
+      ~ (.x - mean(.x, na.rm = TRUE)) /
+        sd(.x, na.rm = TRUE),
+      .names = "{.col}_zscore"
+    )
+  ) |>
+  ungroup()
+
+# Join only AFTER calculating the annual z-scores.
+offense_with_coaches <- Coaches_Data |>
+  inner_join(
+    offense_all,
+    join_by(School == school, Year == year)
+  )
+
+
+extremes <- bind_rows(
+  offense_with_coaches |>
+    slice_max(
+      points_per_game_zscore,
+      n = 5,
+      with_ties = FALSE,
+      na_rm = TRUE
+    ) |>
+    mutate(ranking = "Highest"),
+
+  offense_with_coaches |>
+    slice_min(
+      points_per_game_zscore,
+      n = 5,
+      with_ties = FALSE,
+      na_rm = TRUE
+    ) |>
+    mutate(ranking = "Lowest")
+)
+
+extremes
+
+```
+
+```{r}
+extremes |>
+  ggplot(aes(x = `points_per_game_zscore`, y = `total_yards_zscore`)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(x = "points_per_game_zscore", y = "total_yards_zscore",
+       title = "PPG Z Scores vs Total Yards Z Scores")
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+```
+
+```{r}
+ggplot(offense_with_coaches,
+       aes(x = points_per_game_zscore,
+           y = reorder(Coach, points_per_game_zscore))) +
+
+  geom_point(size = 2) +
+
+  geom_vline(xintercept = 0,
+             linetype = "dashed") +
+
+  labs(
+    title = "Average PPG Z-score by coach",
+    x = "Points per game z score",
+    y = "Coach"
+  ) +
+
+  theme_minimal()
+```
+```{r}
+offense_with_coaches |>
+  summarize_mean(points_per_game, yards_per_play)
+```
+
+The dot plot above shows the z-scores of points per game of each coach and all their years.
+
+```{r}
+coach_summary <- offense_with_coaches |>
+  group_by(Coach) |>
+  summarize(
+    Mean_PPG = mean(points_per_game_zscore, na.rm = TRUE),
+    Median_PPG = median(points_per_game_zscore, na.rm = TRUE),
+    Seasons_PPG = sum(!is.na(points_per_game_zscore)),
+
+    Mean_TY = mean(total_yards_zscore, na.rm = TRUE),
+    Median_TY = median(total_yards_zscore, na.rm = TRUE),
+    Seasons_TY = sum(!is.na(total_yards_zscore)),
+    
+  Below_Average_PPG = sum(points_per_game_zscore < 0, na.rm = TRUE),
+
+  Above_Average_PPG = sum(points_per_game_zscore > 0, na.rm = TRUE),
+
+  Below_Average_TY = sum(total_yards_zscore < 0, na.rm = TRUE),
+
+  Above_Average_TY = sum(total_yards_zscore > 0, na.rm = TRUE),
+  
+  )
+```
+
+
+```{r}
+coach_summary <- coach_summary %>%
+  mutate(
+    Below_Average_Percent_PPG =
+      (Below_Average_PPG / Seasons_PPG) * 100, 
+    Below_Average_Percent_TY =
+      (Below_Average_TY / Seasons_TY) * 100, 
+  )
+```
+
+#I still don't really get what summarizing the mean and median z-scores does. Would be curious to understand the methodology behind that. 
+
+#Basically, in this submission, I tried a bunch more code, using google to find blocks of code that would work for what I wanted. This included making a plot of the top 5 bottom and top ranks given to me from Prof. Willis's code. I also made a dot plot to show all the coaches and all their seasons, which I was really happy when it turned out. After that, I tried writing code to find the mean on my own before looking back through my repository and figuring out a better way to write it. I did mean and median on recommendation from Prof. Willis, and I chose points per game and total yards as the two stats I was looking at. After I made the summary table with the means and medians, I wrote some more code to figure out how often coaches were below average in their year. It's a bit lackluster because the 'below average' code is simple, so a coach that finished 1 spot below the mean is counted the same as a coach that finished 65 spots below the mean. But it still gives some good data.
+
+#To me, it seems like I'm maybeeeee approaching an end. I think I can use the data I have to see that Mike Locksley isn't really the worst-performing Saban tree HC, at least from the data I used. If there's anything else that would be beneficial, or if there's a nice way to put a bow on it, let me know. Thanks for all the help and Happy Thanksgiving!
