@@ -1,6 +1,6 @@
 ---
 title: "Multiple Regression Analysis: Maryland Voter Turnout"
-name: "YOUR NAME HERE"
+name: Peter Kelly
 ---
 
 # Introduction
@@ -26,7 +26,7 @@ head(md_turnout)
 
 Before building our model, let's explore the data to understand the variables and their relationships. Examine the correlation matrix to see how the independent variables relate to each other and to the dependent variable (voter turnout). Which variables seem to be correlated? Are there any that are not correlated at all? Also look at the multiple scatterplots. Which variables seem to have a linear relationship with the dependent variable? Which do not?
 
-ANSWER HERE
+I would say there are a fair amount of variables that are coordinated, like turnout and pct_unemployed, population and pct_white, and pct_bachelors_higher and income. There are also some variables that are not correlated that much, like pct_white and income, pct_unemployed and pct_bachelors_higher, and median_age and income. Looking at the scatterplots, some variables that have a linear relationship with voter turnout are pct_white and pct_unemployed. Some that have a weaker relationship with voter turnout are pct_bachelors_higher and population.
 
 ```{r}
 # Summary statistics
@@ -87,7 +87,7 @@ The coefficients tell us the estimated effect of each independent variable on th
 
 Examine the output of the model, checking the coefficients, residuals, and overall model fit. How well does this multiple variable model predict turnout? Do any of the variables seem to be insignificant? Is this a useful model, based on what you've seen? Why?
 
-ANSWER HERE
+The p-value is well under 0.05, being 2.999e-06, so this is a statistically significant relationship. The adjusted r-squared being 0.8023 shows that there is a strong correlation beyond what could be explained by chance, and the model explains about 80% of voter turnout variation which is a good predictor. Since the residuals are small and near zero, predictions would generally be accurate. Some of the variables that seem to be insignificant are population and education since their coefficients are much higher than the others that are better variables like income (0.005) and pct_white (0.012). But overall based on what I'm seeing, this is a useful model because it explains most of the voter turnout variation with the 80% adjusted r-squared and it's statistically significant overall because of the low p-value - although it could be improved by removing some of the lesser significant variables like education and population.
 
 ```{r}
 # Build initial model with all predictors
@@ -101,19 +101,19 @@ summary(initial_model)
 
 Create three alternative models by adding or removing variables to see if we can improve the model's performance. Turnout will always be the dependent variable, but you should alter the independent variables by removing or adding some. Then compare the models using adjusted R-squared values. Are any of the models significantly better than the others?
 
-ANSWER HERE
+The model that uses pct_white is the most significant with its adjusted r-squared hovering around 0.45, and that's much higher than both the income model (0.17 ish) and the population model (0.11 ish), since both of the latter two leave a lot of variation up to chance and other variables.
 
 ```{r}
 # Model 2
-model2 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model2 <- lm(turnout ~ income, data = md_turnout)
 summary(model2)
 
 # Model 3
-model3 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model3 <- lm(turnout ~ pct_white, data = md_turnout)
 summary(model3)
 
 # Model 4
-model4 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model4 <- lm(turnout ~ population, data = md_turnout)
 summary(model4)
 
 # Compare models
@@ -141,4 +141,4 @@ ggplot(model_comparison, aes(x = reorder(Model, Adjusted_R_squared), y = Adjuste
 
 Without using the words "multiple regression model", describe how you could use this analysis to cover an election or voter participation story.
 
-ANSWER HERE
+I would use this analysis to figure out which counties in Maryland are voting at a higher or lower rate than their demographics would predict. I would look at counties that maybe are relatively wealthier or more educated, which would imply they would vote at a higher rate, but if they didn't, I'd investigate that more. Conversely, if a county had higher turnout rates but was less educated and less wealthy, I'd look into that. I'd use the analysis also to see how turnout differs across different communities instead of just giving raw numbers.
